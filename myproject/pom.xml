@@ -83,13 +83,6 @@
         <configuration>
                     <release>21</release>
           <useIncrementalCompilation>false</useIncrementalCompilation>
-          <!-- Compile all sources under src/main/java. The previous include
-               list was whitelisting specific files and prevented new classes
-               (e.g., QuestSystem, Quest, NPC) from being compiled. -->
-          <excludes>
-            <exclude>**/TestMain.java</exclude>
-            <exclude>**/AppTest.java</exclude>
-          </excludes>
           <compilerArgs>
             <arg>-J-XX:+UnlockExperimentalVMOptions</arg>
             <arg>-J-XX:G1NewCollectionPercent=30</arg>
