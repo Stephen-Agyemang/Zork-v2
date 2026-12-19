@@ -1,8 +1,8 @@
 # Zork v2
 
 [![Quality Gate](https://github.com/Stephen-Agyemang/Zork-v2/actions/workflows/quality-gate.yml/badge.svg?branch=main)](https://github.com/Stephen-Agyemang/Zork-v2/actions/workflows/quality-gate.yml)
-![Line coverage](https://img.shields.io/badge/line%20coverage-75.7%25-brightgreen)
-![Tests](https://img.shields.io/badge/tests-53%20passing-brightgreen)
+![Line coverage](https://img.shields.io/badge/line%20coverage-84.1%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-58%20passing-brightgreen)
 
 **▶ Play it live: [zork-v2.onrender.com](https://zork-v2.onrender.com)**
 
@@ -53,7 +53,7 @@ You dropped batman-dna. The lab tech secures the sample. DNA delivery complete! 
 ## Features
 
 - **15 campus locations**: East College (start), Julian, Olin, GCPA, Roy Library, CDI, Lilly Building, The Union Building, Hoover, The Fluttering Duck, Administration Building, Mason Hall, Reese Hall, Humbert Hall, and Stadium
-- **7 core quests + 1 bonus**: DNA delivery (3-move limit), music show assembly, salmon rescue, snake containment, MacBook recovery, ancient artifact return, treadmill typing sprint, and the unlockable Stadium/Monon Bell bonus
+- **7 core quests + 1 bonus**: DNA delivery (3-move limit; a spoiled sample can be retried), music show assembly, salmon rescue, snake containment, MacBook recovery, ancient artifact return, treadmill typing sprint, and the unlockable Stadium/Monon Bell bonus
 - Cardinal movement (`go north/south/east/west`, 1 move) plus `jump` and `cross` (2 moves each)
 - Every move and `look` lists the exits with their destinations (`east → Roy Library | south → Olin`)
 - Inventory, container, and item interactions: `take`, `take … from …`, `drop`, `examine`, `open`, `put … in …`, `use`
@@ -192,18 +192,19 @@ This builds the frontend, compiles the backend, runs the full test suite, and wr
 
 ### Coverage
 
-Measured with JaCoCo (December 2026, 53 tests):
+Measured with JaCoCo (December 2026, 58 tests):
 
 | Area | Line coverage |
 | --- | --- |
 | `GameController`, `LeaderboardController` | 100% |
 | `SessionManager` (session cap, idle eviction) | 100% |
-| `WorldBuilder` | 100% |
-| `TypingChallengeSystem` | 91.5% |
-| `DNASystem` | 88.9% |
-| `FoodSystem` | 87.4% |
-| `CommandRouter` | 68.0% |
-| **Overall** | **75.7% lines · 56.2% branches** |
+| `ProfanityFilter`, `WorldBuilder` | 100% |
+| `QuestSystem` | 93.9% |
+| `DNASystem` | 93.5% |
+| `TypingChallengeSystem` | 91.1% |
+| `FoodSystem` | 86.6% |
+| `CommandRouter` | 69.0% |
+| **Overall** | **84.1% lines · 63.9% branches** |
 
 Every Quality Gate run posts the current totals on its summary page and uploads the full HTML report as a downloadable artifact.
 
@@ -212,10 +213,11 @@ Every Quality Gate run posts the current totals on its summary page and uploads 
 | Suite | What it covers |
 | --- | --- |
 | [`FullPlaythroughTest`](myproject/src/test/java/com/mygroup/FullPlaythroughTest.java) | One player completes every quest plus the stadium bonus, start to finish, and finishes with the maximum 162 points and the CAMPUS LEGEND rank |
-| [`QuestRulesTest`](myproject/src/test/java/com/mygroup/QuestRulesTest.java) | Failure paths: DNA spoilage, the snake penalty, coupons and the 3-food limit, starvation, typing-challenge escalation, skip, and recovery, the treadmill and stadium offer, and music-case assembly |
+| [`QuestRulesTest`](myproject/src/test/java/com/mygroup/QuestRulesTest.java) | Failure paths: DNA spoilage and retrying with a fresh sample, the snake penalty, coupons and the 3-food limit, starvation, typing-challenge escalation, skip, and recovery, the treadmill and stadium offer, and music-case assembly |
 | [`SessionManagerTest`](myproject/src/test/java/com/mygroup/SessionManagerTest.java) | Session isolation, the 400-session cap under a 600-thread concurrent burst, slot release on removal, and idle-session eviction |
 | [`GameControllerTest`](myproject/src/test/java/com/mygroup/GameControllerTest.java) | `/game/*` status codes, callsign normalization, input limits, and the `503` at capacity |
 | [`LeaderboardControllerTest`](myproject/src/test/java/com/mygroup/LeaderboardControllerTest.java) | Session-bound saves, ended-run and mission gates, profanity and bounds filtering, best-score upserts, tie-breaking, the DePauw board, and database-outage handling (`503`) |
+| [`ProfanityFilterTest`](myproject/src/test/java/com/mygroup/ProfanityFilterTest.java) | Callsigns with profanity are blocked, including disguised ones (`f.u.c.k`, `BigDick`), while ordinary names that contain a short word (`Cassie`, `Hancock`, `Ashton`) are allowed |
 | [`GameMechanicsTest`](myproject/src/test/java/com/mygroup/GameMechanicsTest.java) | Regressions: jump moves count fully toward hunger, and the second dining hall needs confirmation before its penalty applies |
 
 For load and latency numbers under 400 concurrent sessions, see [loadtest/README.md](loadtest/README.md).
