@@ -111,6 +111,12 @@ public class LeaderboardControllerTest extends TestCase {
         assertTrue(rows.isEmpty());
     }
 
+    public void testNamesThatOnlyContainAShortWordAreStillSaved() {
+        assertEquals(200, status(controller.save(finishedRun("Cassie_dpu", 50, 20))));
+        assertEquals(1, rows.size());
+        assertEquals("Cassie_dpu", rows.get(0).getCallsign());
+    }
+
     public void testImpossibleScoresAreDropped() {
         controller.save(finishedRun("negative", -5, 20));
         controller.save(finishedRun("cheater", 301, 20));

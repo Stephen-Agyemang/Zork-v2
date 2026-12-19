@@ -42,20 +42,6 @@ public class LeaderboardController {
         this.sessionManager = sessionManager;
     }
 
-    private static final String[] BLOCKED = {
-        "fuck","fuk","fvck","shit","sht","ass","arse","bitch","cunt","dick",
-        "cock","pussy","nigger","nigga","faggot","fag","bastard","whore",
-        "slut","retard","piss","prick","twat","wanker","bollocks"
-    };
-
-    private boolean hasProfanity(String text) {
-        String lower = text.toLowerCase().replaceAll("[^a-z0-9]", "");
-        for (String word : BLOCKED) {
-            if (lower.contains(word)) return true;
-        }
-        return false;
-    }
-
     @PostMapping("/save")
     @Transactional
     public ResponseEntity<String> save(@RequestHeader("X-Session-ID") String sessionId) {
@@ -71,7 +57,7 @@ public class LeaderboardController {
 
             String callsign = state.getPlayerName();
             if (callsign == null || callsign.isBlank()) callsign = "OPERATOR_01";
-            if (hasProfanity(callsign)) return ResponseEntity.ok().build();
+            if (ProfanityFilter.containsProfanity(callsign)) return ResponseEntity.ok().build();
 
             int score = state.getPoints();
             int moveCount = state.getMoveCount();
