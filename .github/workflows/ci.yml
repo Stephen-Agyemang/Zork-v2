@@ -7,11 +7,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up JDK 25
+      # Java 21 matches the pom's release target, the Dockerfile, and the Quality Gate.
+      # The Maven cache avoids re-downloading dependencies on every run, which can get
+      # rate-limited by Maven Central (HTTP 429).
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
+          cache: maven
       - name: Build and test
         run: |
           chmod +x myproject/mvnw
