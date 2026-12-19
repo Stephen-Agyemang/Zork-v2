@@ -1,47 +1,98 @@
 # Zork v2
 
 [![Quality Gate](https://github.com/Stephen-Agyemang/Zork-v2/actions/workflows/quality-gate.yml/badge.svg?branch=main)](https://github.com/Stephen-Agyemang/Zork-v2/actions/workflows/quality-gate.yml)
+![Line coverage](https://img.shields.io/badge/line%20coverage-75.7%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-53%20passing-brightgreen)
 
-Zork v2 is a full-stack, campus-themed text adventure game set at DePauw University. A Spring Boot REST API drives the game world and session state; a React/Vite terminal-style frontend renders the experience with selectable visual themes, a callsign/profile flow, and global + campus-specific leaderboards.
+**▶ Play it live: [zork-v2.onrender.com](https://zork-v2.onrender.com)**
+
+Zork v2 is a full-stack text adventure set on the DePauw University campus. A Spring Boot REST API runs the game world and keeps each player's session separate. A React/Vite frontend shows it as a terminal-style interface with selectable themes, a callsign screen, and global and DePauw-only leaderboards.
 
 > **Project status:** This is an independent, noncommercial student project created to explore Java, full-stack development, and the software development lifecycle. It began as class work and continued as a personal learning project inspired by classic parser-based interactive fiction. It is not affiliated with or endorsed by Microsoft, Activision, or the original creators of Zork.
 
+## Demo
+
+![Zork v2 gameplay: callsign setup, exploring campus, the treadmill typing sprint, the stadium bonus, and theme switching](docs/demo.gif)
+
+*Captured from the real UI running locally: callsign setup → exploring East College, Olin and CDI → picking up the phone (Sasha's call) → jumping to Lilly → the treadmill typing sprint → the Monon Bell stadium bonus → quest progress → switching between the amber, archive and green themes.*
+
+### A quest, step by step
+
+The DNA delivery quest has a 3-move limit. This is real server output:
+
+```text
+> go south
+You are now at Olin. Biology building for the super nerds!
+Exits: east → Hoover | south → CDI | north → East College
+
+> take batman-dna from pcrmachine
+You took batman-dna from pcrmachine.
+
+> go south
+You are now at CDI. Center for Diversity and Inclusion, a place to celebrate diversity on campus.
+DNA sample integrity: 2 moves left.
+Exits: east → Julian | north → Olin | jump → Lilly Building
+
+> go east
+You are now at Julian. The Percy Lavon Julian Science Building — ...
+Hurry! The DNA will spoil after one more move.
+Exits: east → Lilly Building | north → Hoover | west → CDI
+
+> drop batman-dna
+You dropped batman-dna. The lab tech secures the sample. DNA delivery complete! +15 points.
+
+> quests
+=== MISSION PROGRESS ===
+[ ] The Music Show
+[✓] DNA Delivery
+[ ] Endangered Salmon
+...
+1 / 7 core missions complete
+```
+
 ## Features
 
-- **15 campus locations** — East College (start), Julian, Olin, GCPA, Roy Library, CDI, Lilly Building, The Union Building, Hoover, The Fluttering Duck, Administration Building, Mason Hall, Reese Hall, Humbert Hall, and Stadium
-- **7 core quests + 1 bonus** — DNA delivery (timed, 3-move limit), music show assembly, salmon rescue, snake containment, MacBook recovery, ancient artifact return, treadmill sprint, and the unlockable Stadium/Monon Bell bonus
+- **15 campus locations**: East College (start), Julian, Olin, GCPA, Roy Library, CDI, Lilly Building, The Union Building, Hoover, The Fluttering Duck, Administration Building, Mason Hall, Reese Hall, Humbert Hall, and Stadium
+- **7 core quests + 1 bonus**: DNA delivery (3-move limit), music show assembly, salmon rescue, snake containment, MacBook recovery, ancient artifact return, treadmill typing sprint, and the unlockable Stadium/Monon Bell bonus
 - Cardinal movement (`go north/south/east/west`, 1 move) plus `jump` and `cross` (2 moves each)
-- Exits display destinations on every move and `look` (`north → GCPA | west → Roy Library`)
-- Inventory, container, and item interactions — `take`, `drop`, `examine`, `open`, `put`, `use`
-- Hunger/food system, DNA delivery countdown, typing-challenge minigame
-- Session-isolated concurrent games — many players can run simultaneously on one server
-- Persistent leaderboard: global rankings + a DePauw-only leaderboard (callsigns ending in `_dpu` or `.dpu`)
-- Score deduplication — one entry per callsign, only updated when a new run beats the existing best
-- Profanity filtering on callsign submissions
-- Live RANK label in sidebar (NOVICE → WANDERER → ADVENTURER → EXPLORER → LEGEND)
-- RANKS button accessible at any point during gameplay (no need to quit first)
-- Score saved on `quit`, on all-quests completion, and on REBOOT
-- 5 selectable terminal UI themes (amber, green, phantom, steampunk, archive)
+- Every move and `look` lists the exits with their destinations (`east → Roy Library | south → Olin`)
+- Inventory, container, and item interactions: `take`, `take … from …`, `drop`, `examine`, `open`, `put … in …`, `use`
+- Hunger and food spoilage, dining-hall coupons and a one-dining-hall rule, the DNA countdown, and typing challenges (including a penalty drill after 5 unrecognized commands)
+- End-of-run bonuses: efficiency (all quests in under 70 moves) and a hidden high-risk route bonus; 162 points is the maximum
+- Live RANK label in the sidebar (NOVICE → WANDERER → ADVENTURER → EXPLORER → LEGEND)
+- 5 terminal UI themes: Cast Iron Amber, Fallout Green, Steampunk Copper, Phantom White, Archive
+- **Leaderboards**: global top 10, plus a DePauw-only top 10 for callsigns ending in `_dpu` or `.dpu`
+  - Scores are read from the server-side game state, never from the browser
+  - One entry per callsign, replaced only when a new run is better (higher score, or the same score in fewer moves)
+  - Profanity filtering, score bounds checks, and at least one completed mission are required
+  - Scores are saved on `quit`, when every core quest is finished, and on REBOOT
+- **Multiplayer-safe sessions**: each browser tab gets its own isolated game world
+  - At most 400 concurrent sessions. The cap is claimed atomically, so a burst of simultaneous starts can't overshoot it. Past the cap, `/game/start` returns `503`
+  - Sessions idle for 60 minutes are swept automatically, freeing their slots
+  - Load-tested at the cap: see [loadtest/README.md](loadtest/README.md) for latency and memory results
 
 ## Tech Stack
 
-- **Backend:** Java 21, Spring Boot 3, Spring Data JPA
-- **Database:** PostgreSQL in production (Render), H2 in-memory fallback for local development
+- **Backend:** Java 21, Spring Boot 3.5, Spring Data JPA
+- **Database:** PostgreSQL on Supabase in production (leaderboard); H2 in-memory for local development
 - **Frontend:** React + Vite
-- **Build/Deploy:** Maven, Docker (multi-stage build), deployed to Render
+- **Testing:** JUnit, JaCoCo coverage
+- **Build/Deploy:** Maven (wrapper included), Docker multi-stage build, GitHub Actions, hosted on Render
 
 ## Getting Started
 
-### Backend
+**Prerequisites:** Java 21. Node isn't needed for the backend build because Maven downloads its own copy to build the frontend. You only need Node 20+ for the Vite dev server.
+
+### Backend (serves the built frontend too)
 
 ```bash
 cd myproject
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
-The API runs on `http://localhost:8080`.
+Open `http://localhost:8080`. Without database environment variables, the app uses an in-memory H2 database, so the leaderboard resets on restart.
 
-### Frontend (dev mode)
+### Frontend (hot-reload dev mode)
 
 ```bash
 cd frontend
@@ -51,12 +102,25 @@ npm run dev
 
 Vite proxies `/game` and `/leaderboard` requests to the backend on port 8080.
 
+### Production database
+
+Set these environment variables to point the app at PostgreSQL (for example Supabase):
+
+| Variable | Purpose |
+| --- | --- |
+| `SPRING_DATASOURCE_URL` | JDBC URL, e.g. `jdbc:postgresql://<host>:5432/<db>` |
+| `SPRING_DATASOURCE_USERNAME` | Database user |
+| `SPRING_DATASOURCE_PASSWORD` | Database password |
+| `PORT` | HTTP port (defaults to `8080`) |
+
 ### Quick CLI playthrough
 
-A simple shell client is included for testing without the frontend:
+A small shell client is included for playing against a local server without the frontend:
 
 ```bash
-./game.sh
+./game.sh                # plays as OPERATOR_01
+./game.sh Tiger_dpu      # pick a callsign
+BASE_URL=http://localhost:8123 ./game.sh   # different server
 ```
 
 ### Manual API walkthrough
@@ -81,58 +145,100 @@ curl http://localhost:8080/game/state -H "X-Session-ID: <sessionId>"
 ## Terminal Commands
 
 | Command | Description |
-|---|---|
+| --- | --- |
 | `look` | Redisplay current location, items, and exits |
-| `exits` | List all exits with destination names |
+| `items` | List just the items at your location |
+| `exits` / `connections` | List all exits with destination names |
 | `go <direction>` | Move north/south/east/west (1 move) |
-| `jump` / `cross` | Special movement actions (2 moves) |
+| `jump` / `cross` | Special movement actions where available (2 moves) |
 | `inventory` | List carried items |
 | `take <item>` | Pick up an item |
+| `take <item> from <container>` | Take an item out of a container |
 | `drop <item>` | Drop an item |
-| `examine <item>` | Inspect an item |
+| `examine <item>` | Inspect an item (`examine help` opens the full game guide) |
 | `open <container>` | See what's inside a container |
 | `put <item> in <container>` | Place an item into a container |
-| `use <item>` | Interact with fixed objects (e.g. `use treadmill`) or eat food |
-| `status` | Show score, move count, and location |
-| `quests` | Show quest completion status |
-| `help` | Opens the in-game manual (requires Help item) |
-| `clear` | Wipe the terminal log (progress unaffected) |
-| `quit` | End run, save score to leaderboard, show final stats |
+| `use <item>` | Use a fixed object (e.g. `use treadmill`) or eat food |
+| `status` / `score` | Show score, move count, food, coupons, and location |
+| `quests` | Show progress on the 7 core missions |
+| `help` | Points you to your Help guide (or where you dropped it) |
+| `skip` | During a typing challenge: bail out and forfeit its bonus |
+| `continue` / `reward` | After the treadmill: take the stadium challenge, or keep your points |
+| `clear` / `cls` | Wipe the terminal log (progress unaffected) |
+| `quit` | End the run, apply bonuses, save your score, and show final stats |
 
 ## API Endpoints
 
 ### Game
 
-- `POST /game/start` — start a session, body `{ "callsign": "..." }`, returns `sessionId`
-- `POST /game/command` — submit a text command, requires `X-Session-ID` header
-- `GET /game/state` — retrieve current game state, requires `X-Session-ID` header
+- `POST /game/start`: body `{ "callsign": "..." }` (optional; trimmed and capped at 32 chars). Returns `{ sessionId, message }`, or `503` when the server is at its 400-session cap
+- `POST /game/command`: plain-text command in the body (max 200 chars), `X-Session-ID` header. Returns the game's text response; `400` for an invalid command, `404` for an unknown or expired session
+- `GET /game/state`: `X-Session-ID` header. Returns the full game state as JSON (used by the HUD), or `404`
 
 ### Leaderboard
 
-- `POST /leaderboard/save` — upsert a score; keeps only the best run per callsign (profanity-filtered, bounds-checked)
-- `GET /leaderboard/top` — top 10 global scores
-- `GET /leaderboard/top-dpu` — top 10 scores from callsigns ending in `_dpu` or `.dpu`
+- `POST /leaderboard/save`: `X-Session-ID` header, no body. Records the session's finished run from server-side state. Returns `401` for an unknown session, `409` if the run hasn't ended, and `503` if the database is unavailable. A run that's filtered out still returns `200` but isn't saved
+- `GET /leaderboard/top`: top 10 scores, one per callsign (highest score first, fewest moves breaks ties)
+- `GET /leaderboard/top-dpu`: the same, limited to callsigns ending in `_dpu` or `.dpu`
 
-## Build
-
-Create a runnable JAR:
+## Testing
 
 ```bash
 cd myproject
-mvn -DskipTests package
+./mvnw clean verify
 ```
 
-Run the packaged app:
+This builds the frontend, compiles the backend, runs the full test suite, and writes a coverage report to `myproject/target/site/jacoco/index.html`.
+
+### Coverage
+
+Measured with JaCoCo (December 2026, 53 tests):
+
+| Area | Line coverage |
+| --- | --- |
+| `GameController`, `LeaderboardController` | 100% |
+| `SessionManager` (session cap, idle eviction) | 100% |
+| `WorldBuilder` | 100% |
+| `TypingChallengeSystem` | 91.5% |
+| `DNASystem` | 88.9% |
+| `FoodSystem` | 87.4% |
+| `CommandRouter` | 68.0% |
+| **Overall** | **75.7% lines · 56.2% branches** |
+
+Every Quality Gate run posts the current totals on its summary page and uploads the full HTML report as a downloadable artifact.
+
+### Test suites
+
+| Suite | What it covers |
+| --- | --- |
+| [`FullPlaythroughTest`](myproject/src/test/java/com/mygroup/FullPlaythroughTest.java) | One player completes every quest plus the stadium bonus, start to finish, and finishes with the maximum 162 points and the CAMPUS LEGEND rank |
+| [`QuestRulesTest`](myproject/src/test/java/com/mygroup/QuestRulesTest.java) | Failure paths: DNA spoilage, the snake penalty, coupons and the 3-food limit, starvation, typing-challenge escalation, skip, and recovery, the treadmill and stadium offer, and music-case assembly |
+| [`SessionManagerTest`](myproject/src/test/java/com/mygroup/SessionManagerTest.java) | Session isolation, the 400-session cap under a 600-thread concurrent burst, slot release on removal, and idle-session eviction |
+| [`GameControllerTest`](myproject/src/test/java/com/mygroup/GameControllerTest.java) | `/game/*` status codes, callsign normalization, input limits, and the `503` at capacity |
+| [`LeaderboardControllerTest`](myproject/src/test/java/com/mygroup/LeaderboardControllerTest.java) | Session-bound saves, ended-run and mission gates, profanity and bounds filtering, best-score upserts, tie-breaking, the DePauw board, and database-outage handling (`503`) |
+| [`GameMechanicsTest`](myproject/src/test/java/com/mygroup/GameMechanicsTest.java) | Regressions: jump moves count fully toward hunger, and the second dining hall needs confirmation before its penalty applies |
+
+For load and latency numbers under 400 concurrent sessions, see [loadtest/README.md](loadtest/README.md).
+
+## CI/CD
+
+The **Quality Gate** workflow runs on every pull request to `main` and every push to `main`. It starts from a clean workspace and runs the full `./mvnw clean verify` (frontend build, backend compile, all tests, and coverage). It then builds the production Docker image and smoke-tests the running container. If any step fails, nothing is published.
+
+On successful `main` builds, it also:
+
+- publishes the runnable JAR as a 14-day GitHub Actions artifact
+- triggers a Render deployment, if the `RENDER_DEPLOY_HOOK_URL` repository secret is set
+
+To make the gate mandatory, add a branch protection rule for `main` (**Settings → Branches**) that requires pull requests and the **Test and build** status check.
+
+## Build
+
+Create a runnable JAR. This also builds the React frontend into the JAR's static resources, so one process serves both:
 
 ```bash
+cd myproject
+./mvnw -DskipTests package
 java -jar target/myproject-1.0-SNAPSHOT.jar
-```
-
-Build the frontend into the backend's static resources (so the Spring Boot JAR serves both):
-
-```bash
-cd frontend
-npm run build
 ```
 
 ### Docker
@@ -142,50 +248,36 @@ docker build -t zork-v2 .
 docker run -p 8080:8080 zork-v2
 ```
 
-The image is a multi-stage build: Maven compiles the backend JAR, then a slim `eclipse-temurin` JRE image runs it.
+The image is a multi-stage build. The first stage runs the full `mvn clean verify`, so an image only exists if every test passed. A slim `eclipse-temurin` 21 JRE image then runs the JAR.
 
 ## Project Structure
 
-- [myproject/src/main/java/com/mygroup/App.java](myproject/src/main/java/com/mygroup/App.java) — application entry point
-- [myproject/src/main/java/com/mygroup/GameController.java](myproject/src/main/java/com/mygroup/GameController.java) — game REST controller
-- [myproject/src/main/java/com/mygroup/LeaderboardController.java](myproject/src/main/java/com/mygroup/LeaderboardController.java) — leaderboard REST controller
-- [myproject/src/main/java/com/mygroup/GameEngine.java](myproject/src/main/java/com/mygroup/GameEngine.java) — core game logic
-- [myproject/src/main/java/com/mygroup/CommandRouter.java](myproject/src/main/java/com/mygroup/CommandRouter.java) — command parsing and routing
-- [myproject/src/main/java/com/mygroup/WorldBuilder.java](myproject/src/main/java/com/mygroup/WorldBuilder.java) — builds locations, items, and connections
-- [myproject/src/main/java/com/mygroup/GameState.java](myproject/src/main/java/com/mygroup/GameState.java) — state model
-- [myproject/src/main/java/com/mygroup/TypingChallengeSystem.java](myproject/src/main/java/com/mygroup/TypingChallengeSystem.java) — typing minigame and stadium bonus flow
-- [myproject/src/main/java/com/mygroup/QuestSystem.java](myproject/src/main/java/com/mygroup/QuestSystem.java) — quest lifecycle, ranking tiers, end-game summary
-- [frontend/src/App.jsx](frontend/src/App.jsx) — frontend root, terminal UI, theming, leaderboard modals
-- [frontend/src/components/Sidebar.jsx](frontend/src/components/Sidebar.jsx) — operator profile, campus intel, compass
-- [frontend/src/components/RightPanel.jsx](frontend/src/components/RightPanel.jsx) — cargo manifest, quest tracker, efficiency panel
+**Backend:** [myproject/src/main/java/com/mygroup/](myproject/src/main/java/com/mygroup/)
 
-## Testing
+- [App.java](myproject/src/main/java/com/mygroup/App.java): Spring Boot entry point (enables the scheduled session sweep)
+- [GameController.java](myproject/src/main/java/com/mygroup/GameController.java): `/game` REST endpoints
+- [LeaderboardController.java](myproject/src/main/java/com/mygroup/LeaderboardController.java): `/leaderboard` REST endpoints and score rules
+- [SessionManager.java](myproject/src/main/java/com/mygroup/SessionManager.java): per-player sessions, the 400-session cap, and idle eviction
+- [GameEngine.java](myproject/src/main/java/com/mygroup/GameEngine.java): one player's game; wires the subsystems together
+- [CommandRouter.java](myproject/src/main/java/com/mygroup/CommandRouter.java): command parsing, movement, items, and quest triggers
+- [WorldBuilder.java](myproject/src/main/java/com/mygroup/WorldBuilder.java): builds locations, items, containers, and connections
+- [GameState.java](myproject/src/main/java/com/mygroup/GameState.java): the state model (also served as JSON to the HUD)
+- [QuestSystem.java](myproject/src/main/java/com/mygroup/QuestSystem.java): quest completion, finale, ranking tiers, and the end-game summary
+- [TypingChallengeSystem.java](myproject/src/main/java/com/mygroup/TypingChallengeSystem.java): typing drills, the treadmill sprint, and the stadium bonus
+- [FoodSystem.java](myproject/src/main/java/com/mygroup/FoodSystem.java): hunger, spoilage, coupons, and dining-hall rules
+- [DNASystem.java](myproject/src/main/java/com/mygroup/DNASystem.java): the 3-move DNA delivery countdown
 
-The **Quality Gate** runs automatically for every pull request to `main` and
-every push to `main`. It starts from a clean workspace, builds the React
-frontend, compiles the Java application, runs all tests, and builds the
-production Docker image. A failure stops the pipeline before an artifact is
-published.
+**Frontend:** [frontend/src/](frontend/src/)
 
-Run the same full check locally with:
+- [App.jsx](frontend/src/App.jsx): app root, terminal UI, theming, and leaderboard modals
+- [components/Sidebar.jsx](frontend/src/components/Sidebar.jsx): operator profile, rank, campus intel, and compass
+- [components/RightPanel.jsx](frontend/src/components/RightPanel.jsx): session dashboard and quest tracker
+- [components/StoryPanel.jsx](frontend/src/components/StoryPanel.jsx): the terminal log
+- [components/CommandInput.jsx](frontend/src/components/CommandInput.jsx): command bar, autocomplete, and quick-command buttons
 
-```bash
-cd myproject
-./mvnw clean verify
-```
+**Other:** tests, tooling, and CI
 
-### Enforcing the gate on `main`
-
-In GitHub, open **Settings → Branches → Add branch protection rule** for
-`main`, then require pull requests and require the **Test and build** status
-check to pass before merging. Also disable direct pushes and force pushes for
-everyone who should use the review-and-test flow. This GitHub setting is what
-makes the workflow a mandatory merge gate rather than just an informational
-check.
-
-### Deployment
-
-Successful `main` builds publish the runnable JAR as a 14-day GitHub Actions
-artifact. If Render is not already connected to the repository, add its deploy
-hook as the GitHub Actions secret `RENDER_DEPLOY_HOOK_URL`; the pipeline will
-then trigger a Render deployment only after the full verification job succeeds.
+- [myproject/src/test/](myproject/src/test/java/com/mygroup/): test suites (see [Testing](#testing))
+- [loadtest/](loadtest/): zero-dependency HTTP load test for the session cap
+- [game.sh](game.sh): terminal client for a local server
+- [.github/workflows/quality-gate.yml](.github/workflows/quality-gate.yml): CI/CD pipeline

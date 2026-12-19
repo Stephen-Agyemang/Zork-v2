@@ -45,6 +45,31 @@ jobs:
         working-directory: myproject
         run: ./mvnw --batch-mode clean verify
 
+      # JaCoCo writes its report during `verify`. Surface the totals on the run's
+      # summary page and keep the browsable HTML report as a downloadable artifact.
+      - name: Publish coverage summary
+        if: always() && hashFiles('myproject/target/site/jacoco/jacoco.csv') != ''
+        shell: bash
+        run: |
+          awk -F, 'NR>1 { im+=$4; ic+=$5; bm+=$6; bc+=$7; lm+=$8; lc+=$9 }
+            END {
+              print "### Test coverage (JaCoCo)"
+              print ""
+              print "| Metric | Covered |"
+              print "|---|---|"
+              printf "| Lines | %.1f%% (%d / %d) |\n", 100*lc/(lc+lm), lc, lc+lm
+              printf "| Branches | %.1f%% (%d / %d) |\n", 100*bc/(bc+bm), bc, bc+bm
+              printf "| Instructions | %.1f%% |\n", 100*ic/(ic+im)
+            }' myproject/target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always() && hashFiles('myproject/target/site/jacoco/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report-${{ github.sha }}
+          path: myproject/target/site/jacoco/
+          retention-days: 14
+
       # Validate the exact container image Render will run, rather than only the
       # local Maven output.
       - name: Build production container
