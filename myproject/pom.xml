@@ -26,6 +26,20 @@
       <scope>test</scope>
     </dependency>
 
+    <!-- Boots the full application in tests (AppIntegrationTest). This brings in
+         JUnit 5, so the vintage engine below is required: without it Surefire
+         switches to the JUnit Platform and silently skips every JUnit 3/4 test. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.vintage</groupId>
+      <artifactId>junit-vintage-engine</artifactId>
+      <scope>test</scope>
+    </dependency>
+
     <dependency>
       <groupId>com.google.code.gson</groupId>
       <artifactId>gson</artifactId>
@@ -95,9 +109,9 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
 
-      <!-- Test coverage: instruments the test run and writes an HTML/XML/CSV
-           report to target/site/jacoco/ during `mvn verify`. Report-only; no
-           minimum is enforced. -->
+      <!-- Test coverage: instruments the test run, writes an HTML/XML/CSV
+           report to target/site/jacoco/ during `mvn verify`, then fails the
+           build if coverage drops below the floor in the "check" execution. -->
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
@@ -111,6 +125,33 @@
             <id>report</id>
             <phase>verify</phase>
             <goals><goal>report</goal></goals>
+          </execution>
+          <!-- Floor set a few points under the current totals (85.9% lines,
+               66.9% branches) so untested code can't quietly lower coverage.
+               Raise it as coverage improves. -->
+          <execution>
+            <id>check</id>
+            <phase>verify</phase>
+            <goals><goal>check</goal></goals>
+            <configuration>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>0.80</minimum>
+                    </limit>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>0.60</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
           </execution>
         </executions>
       </plugin>
@@ -134,7 +175,10 @@
             <goals><goal>npm</goal></goals>
             <phase>generate-resources</phase>
             <configuration>
-              <arguments>install</arguments>
+              <!-- `ci` installs exactly what package-lock.json pins and fails if it
+                   is out of sync with package.json; `install` would silently
+                   rewrite the lockfile instead. -->
+              <arguments>ci</arguments>
             </configuration>
           </execution>
           <execution>

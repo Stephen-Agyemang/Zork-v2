@@ -1,8 +1,8 @@
 # Zork v2
 
 [![Quality Gate](https://github.com/Stephen-Agyemang/Zork-v2/actions/workflows/quality-gate.yml/badge.svg?branch=main)](https://github.com/Stephen-Agyemang/Zork-v2/actions/workflows/quality-gate.yml)
-![Line coverage](https://img.shields.io/badge/line%20coverage-84.1%25-brightgreen)
-![Tests](https://img.shields.io/badge/tests-58%20passing-brightgreen)
+![Line coverage](https://img.shields.io/badge/line%20coverage-85.9%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-62%20passing-brightgreen)
 
 **▶ Play it live: [zork-v2.onrender.com](https://zork-v2.onrender.com)**
 
@@ -192,26 +192,27 @@ This builds the frontend, compiles the backend, runs the full test suite, and wr
 
 ### Coverage
 
-Measured with JaCoCo (December 2026, 58 tests):
+Measured with JaCoCo (December 2026, 62 tests):
 
 | Area | Line coverage |
 | --- | --- |
 | `GameController`, `LeaderboardController` | 100% |
 | `SessionManager` (session cap, idle eviction) | 100% |
 | `ProfanityFilter`, `WorldBuilder` | 100% |
-| `QuestSystem` | 93.9% |
-| `DNASystem` | 93.5% |
-| `TypingChallengeSystem` | 91.1% |
-| `FoodSystem` | 86.6% |
-| `CommandRouter` | 69.0% |
-| **Overall** | **84.1% lines · 63.9% branches** |
+| `QuestSystem` | 97.4% |
+| `DNASystem` | 94.0% |
+| `TypingChallengeSystem` | 91.5% |
+| `FoodSystem` | 87.4% |
+| `CommandRouter` | 70.4% |
+| **Overall** | **85.9% lines · 66.9% branches** |
 
-Every Quality Gate run posts the current totals on its summary page and uploads the full HTML report as a downloadable artifact.
+The build fails if overall coverage drops below 80% of lines or 60% of branches. Every Quality Gate run posts the current totals on its summary page and uploads the full HTML report as a downloadable artifact.
 
 ### Test suites
 
 | Suite | What it covers |
 | --- | --- |
+| [`AppIntegrationTest`](myproject/src/test/java/com/mygroup/AppIntegrationTest.java) | Boots the full Spring app on an in-memory database and drives it over HTTP: the frontend page, starting a game, commands, `/game/state` JSON, unknown-session errors, and a finished run saved to both leaderboards |
 | [`FullPlaythroughTest`](myproject/src/test/java/com/mygroup/FullPlaythroughTest.java) | One player completes every quest plus the stadium bonus, start to finish, and finishes with the maximum 162 points and the CAMPUS LEGEND rank |
 | [`QuestRulesTest`](myproject/src/test/java/com/mygroup/QuestRulesTest.java) | Failure paths: DNA spoilage and retrying with a fresh sample, the snake penalty, coupons and the 3-food limit, starvation, typing-challenge escalation, skip, and recovery, the treadmill and stadium offer, and music-case assembly |
 | [`SessionManagerTest`](myproject/src/test/java/com/mygroup/SessionManagerTest.java) | Session isolation, the 400-session cap under a 600-thread concurrent burst, slot release on removal, and idle-session eviction |
@@ -224,14 +225,14 @@ For load and latency numbers under 400 concurrent sessions, see [loadtest/README
 
 ## CI/CD
 
-The **Quality Gate** workflow runs on every pull request to `main` and every push to `main`. It starts from a clean workspace and runs the full `./mvnw clean verify` (frontend build, backend compile, all tests, and coverage). It then builds the production Docker image and smoke-tests the running container. If any step fails, nothing is published.
+The **Quality Gate** workflow runs on every pull request to `main` and every push to `main`. It starts from a clean workspace and runs the full `./mvnw clean verify` (frontend build, backend compile, all tests, and coverage). It then builds the production Docker image, starts it, and runs [smoke-test.sh](.github/scripts/smoke-test.sh), which plays a short game and reads the leaderboard over HTTP. If any step fails, nothing is published.
 
 On successful `main` builds, it also:
 
 - publishes the runnable JAR as a 14-day GitHub Actions artifact
 - triggers a Render deployment, if the `RENDER_DEPLOY_HOOK_URL` repository secret is set
 
-To make the gate mandatory, add a branch protection rule for `main` (**Settings → Branches**) that requires pull requests and the **Test and build** status check.
+The gate is mandatory: a ruleset on `main` requires a pull request and a passing **Test and build** check before anything can merge. Dependabot opens weekly update PRs for Maven, npm, and GitHub Actions, and each one has to pass the same gate.
 
 ## Build
 
