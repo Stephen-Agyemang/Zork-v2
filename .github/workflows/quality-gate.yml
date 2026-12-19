@@ -75,19 +75,14 @@ jobs:
       - name: Build production container
         run: docker build --tag zork-v2:${{ github.sha }} .
 
+      # Starts the image and drives the frontend, a game session, and the
+      # leaderboard read over HTTP, not just the index page.
       - name: Smoke-test the production container
         shell: bash
         run: |
           docker run --detach --rm --name zork-v2-ci --publish 8080:8080 zork-v2:${{ github.sha }}
           trap 'docker logs zork-v2-ci; docker rm --force zork-v2-ci || true' EXIT
-          for attempt in {1..30}; do
-            if curl --fail --silent http://localhost:8080/ > /dev/null; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "The production container did not become ready within 60 seconds."
-          exit 1
+          bash .github/scripts/smoke-test.sh http://localhost:8080
 
       - name: Publish production JAR
         if: github.event_name != 'pull_request'
