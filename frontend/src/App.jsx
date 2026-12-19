@@ -1168,7 +1168,12 @@ export default function App() {
               </div>
               <div className="modal-section">
                 <div className="modal-sec-content" style={{ textAlign: 'center', color: 'var(--color-outline)', fontSize: '11px' }}>
-                  Type them in one line in the terminal — or type <strong style={{ color: 'var(--color-primary)' }}>skip</strong> to dismiss the penalty.
+                  Type them in one line in the terminal — or type <strong style={{ color: 'var(--color-primary)' }}>skip</strong>{' '}
+                  {state.typingContext === 'treadmill'
+                    ? 'to hop off the treadmill (no bonus).'
+                    : state.typingContext === 'stadium'
+                      ? 'to pass on the stadium bonus.'
+                      : 'to dismiss the penalty.'}
                 </div>
               </div>
             </div>

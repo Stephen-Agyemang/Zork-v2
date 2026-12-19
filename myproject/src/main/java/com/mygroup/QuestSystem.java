@@ -1,74 +1,15 @@
 package com.mygroup;
 
-import java.util.Optional;
-
 /**
- * QuestSystem coordinates NPC interactions and quest lifecycle.
- * This is intentionally lightweight to avoid changing existing story logic; it provides
- * safe placeholders so commands can hook in later without breaking the game.
+ * QuestSystem handles quest side effects that span several commands: Sasha's
+ * guitar spawn, combining the Yin/Yang sheets, the music-case check, the
+ * finale banner, and the end-of-run summary with bonuses and ranking.
  */
 public class QuestSystem {
     private final GameState state;
 
     public QuestSystem(GameState state) {
         this.state = state;
-    }
-
-    public String talkToNpc(String npcName) {
-        if (npcName == null || npcName.isEmpty()) {
-            return "Talk to whom?";
-        }
-        NPC npc = state.findNpcByName(npcName);
-        if (npc == null) {
-            return "No one named " + npcName + " is nearby.";
-        }
-        StringBuilder sb = new StringBuilder();
-        npc.getDialogueLines().forEach(line -> sb.append(line).append("\n"));
-        String questId = npc.getQuestId();
-        if (questId != null) {
-            Quest quest = state.getQuest(questId);
-            if (quest != null && quest.getStatus() == Quest.Status.NOT_STARTED) {
-                sb.append("They seem to have a task for you. Type 'accept ").append(questId).append("' to begin.");
-            }
-        }
-        return sb.isEmpty() ? "They have nothing to say right now." : sb.toString().trim();
-    }
-
-    public String acceptQuest(String questId) {
-        if (questId == null || questId.isEmpty()) {
-            return "Accept which quest?";
-        }
-        Quest quest = state.getQuest(questId);
-        if (quest == null) {
-            return "No quest with id '" + questId + "' exists.";
-        }
-        if (quest.getStatus() == Quest.Status.COMPLETED) {
-            return "You've already completed that quest.";
-        }
-        if (quest.getStatus() == Quest.Status.IN_PROGRESS) {
-            return "You're already working on that quest.";
-        }
-        quest.setStatus(Quest.Status.IN_PROGRESS);
-        return "Quest accepted: " + quest.getName();
-    }
-
-    public String completeQuest(String questId) {
-        Quest quest = state.getQuest(questId);
-        if (quest == null) {
-            return "No quest with id '" + questId + "' exists.";
-        }
-        if (quest.getStatus() != Quest.Status.IN_PROGRESS) {
-            return "You haven't started that quest.";
-        }
-        quest.setStatus(Quest.Status.COMPLETED);
-        state.addPoints(quest.getRewardPoints());
-        return "Quest completed: " + quest.getName() + " (+" + quest.getRewardPoints() + " points)";
-    }
-
-    public Optional<String> getQuestStatusLine(String questId) {
-        Quest quest = state.getQuest(questId);
-        if (quest == null) return Optional.empty();
-        return Optional.of(quest.getId() + ": " + quest.getStatus());
     }
 
     public void spawnGuitarAtLilly() {

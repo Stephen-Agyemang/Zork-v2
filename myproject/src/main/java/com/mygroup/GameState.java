@@ -1,7 +1,5 @@
 package com.mygroup;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Map;
 
 /**
  * Single source of truth for everything about a player's current game run.
@@ -80,10 +78,6 @@ public class GameState {
     private boolean bothDiningVisited; // Secret: true if both Hoover AND Duck visited
     private boolean dangerousBonusAwarded; // Prevent awarding +50 multiple times
 
-    // NPCs and Quests
-    private final Map<String, NPC> npcs;
-    private final Map<String, Quest> quests;
-
     public GameState() {
         // Core Stats
         this.moveCount = 0;
@@ -141,10 +135,6 @@ public class GameState {
         this.finaleShown = false;
         this.bothDiningVisited = false;
         this.dangerousBonusAwarded = false;
-
-        // NPCs and Quests
-        this.npcs = new HashMap<>();
-        this.quests = new HashMap<>();
     }
 
     public void reset() {
@@ -186,8 +176,6 @@ public class GameState {
         this.finaleShown = false;
         this.bothDiningVisited = false;
         this.dangerousBonusAwarded = false;
-        this.npcs.clear();
-        this.quests.clear();
     }
 
     // Getter and Setter methods for all member variables
@@ -373,14 +361,6 @@ public class GameState {
         typingContext = null;
     }
 
-    public String getRandomTypingWord() {
-        if (typingWords == null || typingWords.length == 0) {
-            return "default";
-        }
-        int index = (int) (Math.random() * typingWords.length);
-        return typingWords[index];
-    }
-
     public void setTypingWords(String[] words) {
         if (words != null && words.length > 0) {
             this.typingWords = words;
@@ -516,6 +496,13 @@ public class GameState {
         dnaCountdownRunning = false;
     }
 
+    // Spoiled sample: the quest goes back to "not started" so a fresh sample can be retried
+    public void resetDNATask() {
+        dnaTaskActive = false;
+        dnaCountdownRunning = false;
+        dnaMovesLeft = 0;
+    }
+
     public boolean isDnaTaskActive() {
         return dnaTaskActive;
     }
@@ -539,68 +526,6 @@ public class GameState {
 
     public boolean isFinaleShown() {
         return finaleShown;
-    }
-
-    // NPC helpers
-    public void addNpc(NPC npc) {
-        if (npc != null && npc.getId() != null) {
-            npcs.put(npc.getId().toLowerCase(), npc);
-        }
-    }
-
-    public NPC getNpc(String id) {
-        if (id == null)
-            return null;
-        return npcs.get(id.toLowerCase());
-    }
-
-    public NPC findNpcByName(String name) {
-        if (name == null)
-            return null;
-        String normalized = name.toLowerCase();
-        return npcs.values().stream()
-                .filter(n -> n.getName() != null && n.getName().toLowerCase().equals(normalized))
-                .findFirst()
-                .orElse(null);
-    }
-
-    public void moveNpc(String id, String newLocationName) {
-        NPC npc = getNpc(id);
-        if (npc != null) {
-            npc.setLocationName(newLocationName);
-        }
-    }
-
-    // Quest helpers
-    public void addQuest(Quest quest) {
-        if (quest != null && quest.getId() != null) {
-            quests.put(quest.getId().toLowerCase(), quest);
-        }
-    }
-
-    public Quest getQuest(String id) {
-        if (id == null)
-            return null;
-        return quests.get(id.toLowerCase());
-    }
-
-    public boolean isQuestComplete(String id) {
-        Quest quest = getQuest(id);
-        return quest != null && quest.getStatus() == Quest.Status.COMPLETED;
-    }
-
-    public void startQuest(String id) {
-        Quest quest = getQuest(id);
-        if (quest != null && quest.getStatus() == Quest.Status.NOT_STARTED) {
-            quest.setStatus(Quest.Status.IN_PROGRESS);
-        }
-    }
-
-    public void completeQuest(String id) {
-        Quest quest = getQuest(id);
-        if (quest != null) {
-            quest.setStatus(Quest.Status.COMPLETED);
-        }
     }
 
     // Hidden dangerous bonus tracking
