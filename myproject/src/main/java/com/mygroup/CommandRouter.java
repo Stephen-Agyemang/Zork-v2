@@ -60,9 +60,11 @@ public class CommandRouter {
         // Typing challenge gate
         if (state.isTypingChallengeActive()) {
             if (userInput.equalsIgnoreCase("skip")) {
+                // Read the context first: endTypingChallenge() clears it
+                String context = state.getTypingContext();
                 state.endTypingChallenge();
                 state.resetWrongCommandCount();
-                if ("treadmill".equals(state.getTypingContext())) {
+                if ("treadmill".equals(context)) {
                     return "You step off the treadmill. No bonus, but you can keep exploring.";
                 }
                 return "Fine, skipping the typing drill. Back to adventuring.";

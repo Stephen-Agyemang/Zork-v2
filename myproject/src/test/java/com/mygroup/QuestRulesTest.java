@@ -206,7 +206,7 @@ public class QuestRulesTest extends TestCase {
     public void testSteppingOffTheTreadmillForfeitsTheQuest() {
         goToLillyAndStartTreadmill();
 
-        cmd("skip");
+        assertTrue(cmd("skip").contains("You step off the treadmill"));
 
         assertFalse(state.isTypingChallengeActive());
         assertFalse(state.isTreadmillUsed());
