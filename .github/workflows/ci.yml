@@ -11,7 +11,7 @@ jobs:
       # The Maven cache avoids re-downloading dependencies on every run, which can get
       # rate-limited by Maven Central (HTTP 429).
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
