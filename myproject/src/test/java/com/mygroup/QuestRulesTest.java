@@ -32,9 +32,44 @@ public class QuestRulesTest extends TestCase {
         cmd("go south");                              // Olin: 1 left
         String third = cmd("go north");               // 0 left -> spoiled
 
-        assertTrue(third.contains("destroyed (-10 points)"));
+        assertTrue(third.contains("spoiled (-10 points)"));
+        assertTrue(third.contains("fresh batch through the PCRMachine"));
         assertEquals(-10, state.getPoints());
         assertFalse(state.getInventory().hasItem("Batman-DNA"));
+        assertFalse("a spoiled sample must not count as delivered", state.isDnaTaskComplete());
+        assertFalse(state.isDnaTaskActive());
+        assertTrue(cmd("quests").contains("[ ] DNA Delivery"));
+    }
+
+    public void testAFreshSampleCanBeDeliveredAfterSpoiling() {
+        cmd("go south");                              // Olin
+        cmd("take batman-dna from pcrmachine");
+        cmd("go north");
+        cmd("go south");
+        cmd("go north");                              // spoiled
+        cmd("go south");                              // back at Olin
+
+        assertEquals("The pcrmachine contains: Batman-DNA", cmd("open pcrmachine"));
+        cmd("take batman-dna from pcrmachine");
+        assertTrue(cmd("go south").contains("2 moves left")); // CDI: a fresh 3-move timer
+        cmd("go east");                               // Julian
+        assertTrue(cmd("drop batman-dna").contains("DNA delivery complete! +15 points."));
+        assertEquals(5, state.getPoints());           // -10 spoil, +15 delivery
+        assertTrue(state.isDnaTaskComplete());
+    }
+
+    public void testASampleLeftBehindIsClearedWhenItSpoils() {
+        cmd("go south");                              // Olin
+        cmd("take batman-dna from pcrmachine");
+        cmd("go south");                              // CDI
+        cmd("drop batman-dna");                       // left at CDI; the timer keeps running
+        cmd("go north");                              // Olin
+        cmd("go south");                              // CDI: spoiled
+
+        assertFalse("the dropped copy is gone", state.getCurrLocation().hasItem("Batman-DNA"));
+        Location olin = state.getCurrLocation().getConnection("north");
+        ContainerItem pcr = (ContainerItem) olin.getItem("PCRMachine");
+        assertEquals("exactly one fresh sample", 1, pcr.getContainerItemNames().size());
     }
 
     public void testDroppingDnaAnywhereButJulianDoesNotComplete() {

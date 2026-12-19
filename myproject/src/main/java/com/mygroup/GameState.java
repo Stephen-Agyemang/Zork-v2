@@ -516,6 +516,13 @@ public class GameState {
         dnaCountdownRunning = false;
     }
 
+    // Spoiled sample: the quest goes back to "not started" so a fresh sample can be retried
+    public void resetDNATask() {
+        dnaTaskActive = false;
+        dnaCountdownRunning = false;
+        dnaMovesLeft = 0;
+    }
+
     public boolean isDnaTaskActive() {
         return dnaTaskActive;
     }
