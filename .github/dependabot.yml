@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Backend: Spring Boot, Tomcat, JaCoCo, etc. (myproject/pom.xml)
+  - package-ecosystem: maven
+    directory: /myproject
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  # Frontend: React, Vite (frontend/package.json)
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  # Action versions used in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
